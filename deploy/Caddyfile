@@ -1,0 +1,28 @@
+# HOSTS: comma or space separated, e.g. "pace.example.com"
+{$HOSTS} {
+	encode gzip zstd
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Optional static web app, mounted at /srv/run-web (empty folder is fine).
+	redir /run /run/ 308
+	handle_path /run* {
+		root * /srv/run-web
+		header Cache-Control "no-cache"
+		try_files {path} {path}.html {path}/index.html /index.html
+		file_server
+	}
+
+	@api path /api/* /healthz
+	handle @api {
+		reverse_proxy api:8787
+	}
+
+	handle {
+		respond "not found" 404
+	}
+}
